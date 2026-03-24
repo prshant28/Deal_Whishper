@@ -1,0 +1,14 @@
+packages:
+  "framer-motion": "For fluid, Apple-like page transitions and micro-interactions"
+  "clsx": "For conditional tailwind class merging"
+  "tailwind-merge": "For conditional tailwind class merging"
+
+images:
+  - path: "artifacts/deal-whisperer/public/images/bg-glow.png"
+    description: "A dark, moody abstract background with very subtle, soft glowing orbs of deep violet, dark blue, and faint magenta on a pitch black canvas. Minimalist, premium, similar to high-end tech product landing pages."
+    aspect_ratio: "16:9"
+
+notes:
+  - Expects endpoints /api/chat, /api/search, /api/voice to be available and match schemas.
+  - Web Speech API requires user permission for microphone.
+  - Audio playback requires user interaction first, which the initial text/voice submission covers.

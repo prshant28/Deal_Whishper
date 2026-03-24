@@ -1,15 +1,20 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: DealWhisperer Lite API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: chat
+    description: Chat and conversation operations
+  - name: search
+    description: Product deal search operations
+  - name: voice
+    description: Voice synthesis operations
 paths:
   /healthz:
     get:
@@ -24,6 +29,82 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /chat:
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a chat message to the AI assistant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /search:
+    post:
+      operationId: searchDeals
+      tags: [search]
+      summary: Search for product deals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchRequest"
+      responses:
+        "200":
+          description: Deal search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /voice:
+    post:
+      operationId: synthesizeVoice
+      tags: [voice]
+      summary: Convert text to speech using ElevenLabs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoiceRequest"
+      responses:
+        "200":
+          description: Audio data as base64
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoiceResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +115,153 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Message:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        timestamp:
+          type: string
+      required:
+        - role
+        - content
+        - timestamp
+
+    ChatRequest:
+      type: object
+      properties:
+        message:
+          type: string
+        conversationHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+        sessionData:
+          $ref: "#/components/schemas/SessionData"
+      required:
+        - message
+        - conversationHistory
+
+    SessionData:
+      type: object
+      properties:
+        product:
+          type: string
+        useCase:
+          type: string
+        model:
+          type: string
+        ram:
+          type: string
+        storage:
+          type: string
+        condition:
+          type: string
+        budget:
+          type: string
+        readyToSearch:
+          type: boolean
+      required:
+        - readyToSearch
+
+    ChatResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        sessionData:
+          $ref: "#/components/schemas/SessionData"
+        readyToSearch:
+          type: boolean
+      required:
+        - message
+        - readyToSearch
+
+    SearchRequest:
+      type: object
+      properties:
+        product:
+          type: string
+        specs:
+          type: string
+        budget:
+          type: string
+      required:
+        - product
+        - specs
+        - budget
+
+    DealResult:
+      type: object
+      properties:
+        platform:
+          type: string
+        price:
+          type: string
+        url:
+          type: string
+        description:
+          type: string
+      required:
+        - platform
+        - price
+        - description
+
+    SearchResponse:
+      type: object
+      properties:
+        bestDeal:
+          $ref: "#/components/schemas/DealResult"
+        alternatives:
+          type: array
+          items:
+            $ref: "#/components/schemas/DealResult"
+        score:
+          type: number
+        redFlags:
+          type: array
+          items:
+            type: string
+        negotiationLine:
+          type: string
+        summary:
+          type: string
+      required:
+        - bestDeal
+        - alternatives
+        - score
+        - redFlags
+        - negotiationLine
+        - summary
+
+    VoiceRequest:
+      type: object
+      properties:
+        text:
+          type: string
+        voiceId:
+          type: string
+      required:
+        - text
+
+    VoiceResponse:
+      type: object
+      properties:
+        audioBase64:
+          type: string
+        mimeType:
+          type: string
+      required:
+        - audioBase64
+        - mimeType
