@@ -1,27 +1,26 @@
 import { Router, type IRouter } from "express";
-import Anthropic from "@anthropic-ai/sdk";
+import { ai } from "@workspace/integrations-gemini-ai";
 import FirecrawlApp from "@mendable/firecrawl-js";
 import { SearchDealsBody, SearchDealsResponse } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const firecrawl = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY });
 
-async function runFirecrawlSearch(query: string): Promise<string> {
+async function runSearch(query: string): Promise<string> {
   try {
     const result = await firecrawl.search(query, {
-      limit: 3,
+      limit: 4,
       scrapeOptions: { formats: ["markdown"] },
     });
     if (!result.success || !result.data || result.data.length === 0) {
       return `No results found for: ${query}`;
     }
     return result.data
-      .map((r) => `Source: ${r.url}\n${r.markdown?.slice(0, 1000) ?? r.description ?? ""}`)
+      .map((r) => `Source: ${r.url}\nTitle: ${r.title ?? ""}\n${(r.markdown ?? r.description ?? "").slice(0, 1200)}`)
       .join("\n\n---\n\n");
-  } catch (err) {
-    return `Search failed for: ${query}`;
+  } catch {
+    return `Search unavailable for: ${query}`;
   }
 }
 
@@ -34,128 +33,129 @@ router.post("/search", async (req, res) => {
     }
 
     const { product, specs, budget } = parsed.data;
+    const fullQuery = `${product} ${specs}`.trim();
 
-    const searchQuery = `${product} ${specs} ${budget}`;
-
+    // Run 4 parallel Firecrawl searches
     const [bestPriceResults, comparisonResults, sellerResults, issuesResults] = await Promise.all([
-      runFirecrawlSearch(`best price ${searchQuery} buy online 2024 2025`),
-      runFirecrawlSearch(`${searchQuery} review comparison worth buying`),
-      runFirecrawlSearch(`${searchQuery} discount deal Amazon Best Buy Apple Store`),
-      runFirecrawlSearch(`${searchQuery} known issues problems red flags should avoid`),
+      runSearch(`best price ${fullQuery} buy online 2024 2025 USD`),
+      runSearch(`${fullQuery} review comparison is it worth buying`),
+      runSearch(`${fullQuery} discount deal coupon Amazon eBay Walmart BestBuy`),
+      runSearch(`${fullQuery} problems issues complaints known defects avoid`),
     ]);
 
-    const prompt = `You are DealWhisperer, an expert buying assistant. Analyze these search results and return a structured JSON response.
+    const prompt = `You are DealWhisperer, a world-class buying intelligence agent. Analyze these real web search results and extract actionable buying intelligence.
 
-Product: ${product}
-Specs: ${specs}
-Budget: ${budget}
+PRODUCT BEING SEARCHED: ${fullQuery}
+BUYER BUDGET: ${budget || "flexible"}
 
-Search Results:
+=== SEARCH RESULTS ===
 
-## Best Price Results:
+## 1. BEST PRICE SEARCH:
 ${bestPriceResults}
 
-## Comparison/Review Results:
+## 2. REVIEW & COMPARISON SEARCH:
 ${comparisonResults}
 
-## Seller/Discount Results:
+## 3. SELLER & DISCOUNT SEARCH:
 ${sellerResults}
 
-## Known Issues/Red Flags:
+## 4. ISSUES & RED FLAGS SEARCH:
 ${issuesResults}
 
-Based on these results, return ONLY valid JSON with this exact structure (no markdown, no explanation):
+=== TASK ===
+Based ONLY on the above search results, return a single JSON object. Extract real prices, real URLs, and real facts from the results. Do NOT make up information.
+
+Return ONLY valid JSON with this exact structure:
 {
   "bestDeal": {
-    "platform": "Amazon/Best Buy/Apple Store/etc",
-    "price": "$X,XXX",
-    "url": "https://...",
-    "description": "Brief description of what's included"
+    "platform": "Amazon / Best Buy / Walmart / eBay / etc (real retailer from results)",
+    "price": "$X,XXX (real price from results, or 'Check current price' if not found)",
+    "url": "https://real-url-from-search-results (or empty string if not found)",
+    "description": "What exactly is included, any active deal or discount mentioned"
   },
   "alternatives": [
     {
-      "platform": "Platform name",
-      "price": "$X,XXX",
-      "url": "https://...",
-      "description": "Why this is a good alternative"
+      "platform": "Second best retailer",
+      "price": "$X,XXX or 'Check price'",
+      "url": "https://url or empty string",
+      "description": "Why this is a good alternative option"
     },
     {
-      "platform": "Platform name",
-      "price": "$X,XXX",
-      "url": "https://...",
-      "description": "Why this is a good alternative"
+      "platform": "Third option or different model/variant",
+      "price": "$X,XXX or 'Check price'",
+      "url": "https://url or empty string",
+      "description": "Why this is a good alternative option"
     }
   ],
   "score": 8,
   "redFlags": [
-    "First specific red flag or concern",
-    "Second specific red flag or concern"
+    "Specific issue #1 found in search results (real, actionable)",
+    "Specific issue #2 found in search results (real, actionable)"
   ],
-  "negotiationLine": "Exact phrase the user can say to get a better deal",
-  "summary": "2-3 sentence summary of the deal landscape"
+  "negotiationLine": "Exact ready-to-use phrase the buyer can say to a salesperson or seller to get a better price — make it specific, confident, and persuasive",
+  "summary": "2-3 sentences analyzing the current market for this product, whether the price is fair, and the overall buying recommendation"
 }
 
 Rules:
-- score is 1-10 based on value for money
-- negotiationLine should be a specific, ready-to-use phrase
-- redFlags should be specific and actionable
-- If you can't find real prices, say "Check current prices" for the price field
-- Always return exactly 2 alternatives and exactly 2 red flags`;
+- score: 1-10 based on value-for-money relative to budget
+- Score 9-10: Exceptional deal, buy immediately
+- Score 7-8: Good deal, worth buying
+- Score 5-6: Average, wait for better deal
+- Score 1-4: Poor value, avoid or wait
+- negotiationLine: Must be specific and usable in a real conversation, e.g. "I saw this exact model for $X at [Competitor]. Can you match that price or throw in [accessory]?"
+- redFlags: Must be specific issues from the search results, not generic advice
+- Return exactly 2 alternatives and exactly 2 red flags`;
 
-    const response = await anthropic.messages.create({
-      model: "claude-opus-4-5",
-      max_tokens: 2048,
-      messages: [{ role: "user", content: prompt }],
+    const result = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: {
+        responseMimeType: "application/json",
+        temperature: 0.3,
+        maxOutputTokens: 2048,
+      },
     });
 
-    const textContent = response.content.find((c) => c.type === "text");
-    if (!textContent || textContent.type !== "text") {
-      res.status(500).json({ error: "No response from AI" });
-      return;
-    }
+    const responseText = result.text ?? "";
 
     let dealData;
     try {
-      const jsonMatch = textContent.text.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        dealData = JSON.parse(jsonMatch[0]);
-      } else {
-        throw new Error("No JSON found");
-      }
+      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+      dealData = JSON.parse(jsonMatch ? jsonMatch[0] : responseText);
     } catch {
       dealData = {
         bestDeal: {
-          platform: "Check retailers",
+          platform: "Multiple Retailers",
           price: "Check current prices",
           url: "",
-          description: `Best deal for ${product} ${specs}`,
+          description: `Best deal for ${fullQuery} within ${budget} budget. Search results were processed.`,
         },
         alternatives: [
           {
             platform: "Amazon",
             price: "Check current prices",
-            url: "https://amazon.com",
-            description: "Often has competitive pricing and fast shipping",
+            url: `https://amazon.com/s?k=${encodeURIComponent(fullQuery)}`,
+            description: "Competitive pricing, fast shipping, easy returns",
           },
           {
-            platform: "Best Buy",
+            platform: "Best Buy / Walmart",
             price: "Check current prices",
-            url: "https://bestbuy.com",
-            description: "Trade-in deals and student discounts available",
+            url: `https://bestbuy.com/site/searchpage.jsp?st=${encodeURIComponent(fullQuery)}`,
+            description: "In-store pickup available, price match guarantee",
           },
         ],
         score: 7,
         redFlags: [
-          "Prices fluctuate frequently — check multiple sources",
-          "Verify warranty terms before purchasing",
+          "Verify the seller reputation before purchasing from third-party sellers",
+          "Check return policy and warranty terms before completing purchase",
         ],
-        negotiationLine: `I found this ${product} for less at [competitor]. Can you match that price or offer a discount?`,
-        summary: `${product} with ${specs} is a solid choice within your ${budget} budget. Compare prices across multiple retailers for the best deal.`,
+        negotiationLine: `I've been comparing prices online and found ${fullQuery} for less elsewhere. Can you offer me a better price or add an accessory to sweeten the deal?`,
+        summary: `${fullQuery} is currently available within your ${budget} budget. Check multiple retailers and compare warranties before purchasing.`,
       };
     }
 
-    const result = SearchDealsResponse.parse(dealData);
-    res.json(result);
+    const searchResult = SearchDealsResponse.parse(dealData);
+    res.json(searchResult);
   } catch (err) {
     req.log.error({ err }, "Search error");
     res.status(500).json({ error: "Failed to search for deals" });

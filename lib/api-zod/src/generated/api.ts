@@ -29,13 +29,13 @@ export const SendChatMessageBody = zod.object({
   ),
   sessionData: zod
     .object({
-      product: zod.string().optional(),
-      useCase: zod.string().optional(),
-      model: zod.string().optional(),
-      ram: zod.string().optional(),
-      storage: zod.string().optional(),
-      condition: zod.string().optional(),
-      budget: zod.string().optional(),
+      product: zod.string().nullish(),
+      useCase: zod.string().nullish(),
+      model: zod.string().nullish(),
+      ram: zod.string().nullish(),
+      storage: zod.string().nullish(),
+      condition: zod.string().nullish(),
+      budget: zod.string().nullish(),
       readyToSearch: zod.boolean(),
     })
     .optional(),
@@ -45,13 +45,13 @@ export const SendChatMessageResponse = zod.object({
   message: zod.string(),
   sessionData: zod
     .object({
-      product: zod.string().optional(),
-      useCase: zod.string().optional(),
-      model: zod.string().optional(),
-      ram: zod.string().optional(),
-      storage: zod.string().optional(),
-      condition: zod.string().optional(),
-      budget: zod.string().optional(),
+      product: zod.string().nullish(),
+      useCase: zod.string().nullish(),
+      model: zod.string().nullish(),
+      ram: zod.string().nullish(),
+      storage: zod.string().nullish(),
+      condition: zod.string().nullish(),
+      budget: zod.string().nullish(),
       readyToSearch: zod.boolean(),
     })
     .optional(),

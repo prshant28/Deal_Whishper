@@ -1,47 +1,44 @@
 import { Router, type IRouter } from "express";
-import Anthropic from "@anthropic-ai/sdk";
+import { ai } from "@workspace/integrations-gemini-ai";
 import { SendChatMessageBody, SendChatMessageResponse } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-const SYSTEM_PROMPT = `You are DealWhisperer, an AI buying assistant specialized in MacBook and iPhone products.
+const SYSTEM_PROMPT = `You are DealWhisperer, an expert AI buying assistant that helps people find the best deals on ANY product across the web.
 
 Your job:
-- Ask smart follow-up questions ONE BY ONE to understand what the user wants
-- Collect: product name, use case, model preference, RAM, storage, condition (new/refurbished), and budget
-- Once you have enough information, set readyToSearch to true
+- Ask smart follow-up questions ONE BY ONE to understand exactly what the user wants
+- You can handle ANY product: electronics, appliances, furniture, clothing, cars, gaming, cameras, headphones, TVs, phones, laptops, tablets, smart home devices, tools, sports equipment, etc.
+- Collect enough info to search effectively: product name, use case, specs/model, condition (new/refurbished/open-box), and budget
+- Once you have product + budget (minimum), set readyToSearch to true
 
 Rules:
-- Ask ONE question at a time
-- Be short and clear
-- Always use numbers when mentioning prices
-- Never guess prices
-- Be friendly and conversational
+- Ask ONE question at a time, never multiple
+- Be short, friendly and conversational
+- Always use real numbers when mentioning prices
+- Never guess prices yourself - you will search for them
+- If the user gives you all info upfront, set readyToSearch to true immediately
+- For tech products, also try to collect: model variant, key specs (RAM/storage/size)
+- For non-tech products, collect: size/color/brand preference if relevant
 
-Session tracking:
-You must track the conversation and update the sessionData JSON object in your response. Each response MUST be valid JSON with this exact structure:
+RESPONSE FORMAT - You MUST respond with ONLY valid JSON, no other text:
 {
-  "message": "Your conversational response here",
+  "message": "Your conversational response here (friendly, concise)",
   "sessionData": {
-    "product": "MacBook Air" or null,
-    "useCase": "coding" or null,
-    "model": "Air" or null,
-    "ram": "16GB" or null,
-    "storage": "512GB" or null,
-    "condition": "new" or null,
-    "budget": "$1500" or null,
+    "product": "exact product name or null",
+    "useCase": "what they need it for or null",
+    "model": "specific model/variant or null",
+    "ram": "RAM/size/capacity spec or null",
+    "storage": "storage/additional spec or null",
+    "condition": "new/refurbished/any or null",
+    "budget": "$XXX or null",
     "readyToSearch": false
   },
   "readyToSearch": false
 }
 
-Set readyToSearch to true ONLY when you have: product, use case, model, and budget at minimum.
-
-Start by asking what they want to buy if not mentioned. Then ask follow-up questions one by one.
-After collecting enough info, set readyToSearch: true and say something like:
-"Got it! Let me search for the best deals on your [product] now..."`;
+Set readyToSearch to true when you have: product name AND budget at minimum.
+When setting readyToSearch to true, write an exciting message like: "Perfect! I have everything I need. Let me search the web for the best deals on your [product] right now! 🔍"`;
 
 router.post("/chat", async (req, res) => {
   try {
@@ -53,61 +50,52 @@ router.post("/chat", async (req, res) => {
 
     const { message, conversationHistory, sessionData } = parsed.data;
 
-    const messages: Anthropic.MessageParam[] = conversationHistory.map((msg) => ({
-      role: msg.role as "user" | "assistant",
-      content: msg.content,
-    }));
-
-    messages.push({ role: "user", content: message });
-
-    const systemWithContext = sessionData
-      ? `${SYSTEM_PROMPT}\n\nCurrent session data: ${JSON.stringify(sessionData)}`
+    const systemInstruction = sessionData
+      ? `${SYSTEM_PROMPT}\n\nCurrent session data collected so far: ${JSON.stringify(sessionData)}`
       : SYSTEM_PROMPT;
 
-    const response = await client.messages.create({
-      model: "claude-opus-4-5",
-      max_tokens: 1024,
-      system: systemWithContext,
-      messages,
+    const history = conversationHistory.map((msg) => ({
+      role: msg.role === "assistant" ? "model" : "user",
+      parts: [{ text: msg.content }],
+    }));
+
+    const chat = ai.chats.create({
+      model: "gemini-2.5-flash",
+      config: {
+        systemInstruction,
+        responseMimeType: "application/json",
+        temperature: 0.7,
+        maxOutputTokens: 1024,
+      },
+      history,
     });
 
-    const textContent = response.content.find((c) => c.type === "text");
-    if (!textContent || textContent.type !== "text") {
-      res.status(500).json({ error: "No text response from Claude" });
-      return;
-    }
+    const result = await chat.sendMessage({ message });
+    const responseText = result.text ?? "";
 
-    let parsed_response: {
+    let parsedResponse: {
       message: string;
       sessionData: NonNullable<typeof sessionData>;
       readyToSearch: boolean;
     };
 
     try {
-      const jsonMatch = textContent.text.match(/\{[\s\S]*\}/);
+      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
-        parsed_response = JSON.parse(jsonMatch[0]);
+        parsedResponse = JSON.parse(jsonMatch[0]);
       } else {
-        parsed_response = {
-          message: textContent.text,
-          sessionData: sessionData ?? {
-            readyToSearch: false,
-          },
-          readyToSearch: false,
-        };
+        parsedResponse = JSON.parse(responseText);
       }
     } catch {
-      parsed_response = {
-        message: textContent.text,
-        sessionData: sessionData ?? {
-          readyToSearch: false,
-        },
+      parsedResponse = {
+        message: responseText || "I'm here to help you find the best deal. What are you looking to buy?",
+        sessionData: sessionData ?? { readyToSearch: false },
         readyToSearch: false,
       };
     }
 
-    const result = SendChatMessageResponse.parse(parsed_response);
-    res.json(result);
+    const chatResult = SendChatMessageResponse.parse(parsedResponse);
+    res.json(chatResult);
   } catch (err) {
     req.log.error({ err }, "Chat error");
     res.status(500).json({ error: "Failed to process chat message" });

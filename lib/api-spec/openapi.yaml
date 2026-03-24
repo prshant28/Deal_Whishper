@@ -158,18 +158,25 @@ components:
       properties:
         product:
           type: string
+          nullable: true
         useCase:
           type: string
+          nullable: true
         model:
           type: string
+          nullable: true
         ram:
           type: string
+          nullable: true
         storage:
           type: string
+          nullable: true
         condition:
           type: string
+          nullable: true
         budget:
           type: string
+          nullable: true
         readyToSearch:
           type: boolean
       required:

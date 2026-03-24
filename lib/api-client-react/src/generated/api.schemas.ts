@@ -27,13 +27,13 @@ export interface Message {
 }
 
 export interface SessionData {
-  product?: string;
-  useCase?: string;
-  model?: string;
-  ram?: string;
-  storage?: string;
-  condition?: string;
-  budget?: string;
+  product?: string | null;
+  useCase?: string | null;
+  model?: string | null;
+  ram?: string | null;
+  storage?: string | null;
+  condition?: string | null;
+  budget?: string | null;
   readyToSearch: boolean;
 }
 
