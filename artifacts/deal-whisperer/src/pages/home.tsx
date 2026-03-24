@@ -277,9 +277,9 @@ function ChoicePanel({ choices, onSelect, disabled }: {
           transition={{ delay: 0.06 * i, duration: 0.2 }}
           onClick={() => !disabled && onSelect(c)}
           disabled={disabled}
-          className="flex items-center gap-3 w-full px-4 py-3 rounded-xl border border-white/[0.1] bg-white/[0.025] hover:border-primary/35 hover:bg-primary/[0.06] text-[12px] sm:text-[13px] text-white/60 hover:text-white/90 transition-all disabled:opacity-30 disabled:cursor-not-allowed text-left group"
+          className="flex items-center gap-3 w-full px-4 py-3 rounded-[4px] border border-white/[0.1] bg-[#0a0a0f] hover:border-primary/40 hover:bg-primary/[0.07] text-[12px] sm:text-[13px] text-white/60 hover:text-white/90 transition-all disabled:opacity-30 disabled:cursor-not-allowed text-left group"
         >
-          <span className="w-5 h-5 rounded-md border border-white/12 group-hover:border-primary/50 flex items-center justify-center text-[10px] font-bold text-white/30 group-hover:text-primary/80 flex-shrink-0 transition-all font-mono">
+          <span className="w-5 h-5 rounded-[3px] border border-white/12 group-hover:border-primary/50 flex items-center justify-center text-[10px] font-bold text-white/30 group-hover:text-primary/80 flex-shrink-0 transition-all font-mono">
             {i + 1}
           </span>
           <span className="font-medium leading-snug">{c}</span>
@@ -651,7 +651,7 @@ export default function Home() {
                           initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                           transition={{ delay: 0.05 + i * 0.04 }}
                           onClick={() => handleSend(cat.query)}
-                          className="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-white/[0.1] bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.07] transition-all group text-left"
+                          className="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 rounded-[4px] border border-white/[0.1] bg-[#0a0a0f] hover:border-white/28 hover:bg-white/[0.06] transition-all group text-left"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="text-base leading-none flex-shrink-0">{cat.emoji}</span>
@@ -747,7 +747,7 @@ export default function Home() {
                                 key={f.label}
                                 onClick={() => handleSend(f.query)}
                                 disabled={isLoading}
-                                className="px-3 py-1.5 border border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05] text-[9px] sm:text-[10px] font-mono tracking-wider text-white/35 hover:text-white/70 transition-all disabled:opacity-30"
+                                className="px-3 py-1.5 rounded-[4px] border border-white/[0.1] bg-[#0a0a0f] hover:border-white/22 hover:bg-white/[0.05] text-[9px] sm:text-[10px] font-mono tracking-wider text-white/40 hover:text-white/75 transition-all disabled:opacity-30"
                               >
                                 {f.label}
                               </button>

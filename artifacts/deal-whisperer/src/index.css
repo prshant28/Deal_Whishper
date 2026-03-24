@@ -136,32 +136,32 @@ html { color-scheme: dark; }
    Zero border-radius, dark fill, white text
    ═══════════════════════════════════════════════════════════ */
 
-/* Primary dark button — matches attached reference image exactly */
+/* Primary dark button — matches reference image: sharp edges, near-black bg */
 .btn-sharp-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #0c0c18;
+  background: #0a0a0f;
   color: #ffffff;
-  border: 1px solid rgba(255,255,255,0.22);
-  border-radius: 10px;
-  padding: 11px 22px;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 4px;
+  padding: 10px 20px;
   font-family: 'Inter', sans-serif;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
 }
 .btn-sharp-primary:hover {
-  background: rgba(255,255,255,0.08);
-  border-color: rgba(255,255,255,0.45);
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(255,255,255,0.40);
 }
 .btn-sharp-primary:active {
-  background: rgba(255,255,255,0.05);
+  background: rgba(255,255,255,0.04);
   transform: translateY(1px);
 }
 .btn-sharp-primary:disabled {
@@ -169,7 +169,7 @@ html { color-scheme: dark; }
   cursor: not-allowed;
 }
 
-/* Accent CTA — most prominent button (landing hero only) */
+/* Accent CTA — hero CTA: same sharp style but white fill */
 .btn-sharp-accent {
   display: inline-flex;
   align-items: center;
@@ -177,13 +177,13 @@ html { color-scheme: dark; }
   gap: 8px;
   background: #ffffff;
   color: #000000;
-  border: none;
-  border-radius: 10px;
-  padding: 13px 28px;
+  border: 1px solid rgba(255,255,255,0.9);
+  border-radius: 4px;
+  padding: 12px 26px;
   font-family: 'Inter', sans-serif;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -192,30 +192,30 @@ html { color-scheme: dark; }
 .btn-sharp-accent:hover { background: #e8e8e8; }
 .btn-sharp-accent:active { background: #d0d0d0; transform: translateY(1px); }
 
-/* Ghost/outline button */
+/* Ghost/outline button — same sharp style, transparent fill */
 .btn-sharp-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: transparent;
+  background: rgba(255,255,255,0.03);
   color: rgba(255,255,255,0.55);
   border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 10px;
+  border-radius: 4px;
   padding: 10px 20px;
   font-family: 'Inter', sans-serif;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
 }
 .btn-sharp-ghost:hover {
-  border-color: rgba(255,255,255,0.35);
+  border-color: rgba(255,255,255,0.32);
   color: rgba(255,255,255,0.9);
-  background: rgba(255,255,255,0.04);
+  background: rgba(255,255,255,0.05);
 }
 .btn-sharp-ghost:disabled { opacity: 0.3; cursor: not-allowed; }
 
