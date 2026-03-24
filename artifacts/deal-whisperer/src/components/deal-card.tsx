@@ -8,88 +8,83 @@ import { useState } from "react";
 
 interface Props { result: SearchResponse; }
 
-/* ── score helpers ───────────────────────────────────────── */
 function scoreColor(s: number) {
-  return s >= 8 ? "#34d399" : s >= 6 ? "#fbbf24" : s >= 4 ? "#f97316" : "#f87171";
+  return s >= 8 ? "#22c55e" : s >= 6 ? "#f59e0b" : s >= 4 ? "#f97316" : "#ef4444";
 }
 function scoreLabel(s: number) {
-  return s >= 9 ? "Exceptional" : s >= 8 ? "Excellent" : s >= 7 ? "Very Good"
-    : s >= 6 ? "Good Deal" : s >= 5 ? "Average" : s >= 4 ? "Fair" : "Poor";
+  return s >= 9 ? "EXCEPTIONAL" : s >= 8 ? "EXCELLENT" : s >= 7 ? "VERY_GOOD"
+    : s >= 6 ? "GOOD_DEAL" : s >= 5 ? "AVERAGE" : s >= 4 ? "FAIR" : "POOR";
 }
 
 /* ── Single retailer price card ──────────────────────────── */
-function PriceCard({
-  platform, price, url, description, badge, isBest, idx,
-}: {
+function PriceCard({ platform, price, url, description, isBest, idx }: {
   platform: string; price: string; url: string; description: string;
-  badge?: string; isBest?: boolean; idx: number;
+  isBest?: boolean; idx: number;
 }) {
+  const isCheckPrice = price.toLowerCase().includes("check");
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: idx * 0.08, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className={`relative flex flex-col rounded-2xl border overflow-hidden transition-all group/card ${
-        isBest
-          ? "border-primary/30 bg-gradient-to-b from-primary/[0.07] to-[rgba(7,8,15,0.98)]"
-          : "border-white/[0.06] bg-[rgba(255,255,255,0.015)]"
+      transition={{ delay: idx * 0.07, duration: 0.35 }}
+      className={`relative flex flex-col border overflow-hidden ${
+        isBest ? "price-card-best" : "price-card-alt"
       }`}
     >
-      {/* Best deal top accent */}
+      {/* Best deal accent line */}
       {isBest && (
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-primary/80 via-primary to-transparent" />
       )}
 
-      <div className="p-5 flex-1 flex flex-col">
-        {/* Header row */}
-        <div className="flex items-start justify-between gap-2 mb-4">
+      <div className="p-4 flex-1 flex flex-col">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-2 mb-3">
           <div>
-            {badge && (
-              <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-widest mb-2 ${
-                isBest
-                  ? "bg-primary/15 text-primary/90 border border-primary/20"
-                  : "bg-white/[0.05] text-white/40 border border-white/[0.07]"
-              }`}>
-                {isBest && <Flame className="w-2.5 h-2.5" />}
-                {badge}
+            {isBest && (
+              <div className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/15 border border-primary/25 font-mono text-[9px] tracking-widest text-primary/80 uppercase mb-1.5">
+                <Flame className="w-2.5 h-2.5" />
+                BEST_DEAL
               </div>
             )}
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-white/35">{platform}</p>
+            <p className="font-mono text-[10px] tracking-widest text-white/30 uppercase">{platform}</p>
           </div>
           {url && (
-            <a
-              href={url} target="_blank" rel="noopener noreferrer"
-              className="p-1.5 rounded-lg bg-white/[0.04] border border-white/[0.06] text-white/25 hover:text-white/70 hover:border-white/15 transition-all"
+            <a href={url} target="_blank" rel="noopener noreferrer"
+              className="p-1.5 border border-white/[0.07] text-white/20 hover:text-white/70 hover:border-white/20 transition-all"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3 h-3" />
             </a>
           )}
         </div>
 
-        {/* Price */}
-        <div className="flex-1">
-          <p className={`text-3xl font-black tracking-tight leading-none mb-1.5 ${isBest ? "text-white" : "text-white/80"}`}>
+        {/* Price — big display */}
+        <div className="flex-1 mb-3">
+          <p className={`font-mono font-bold tracking-tight leading-none mb-2 ${
+            isBest
+              ? "text-[2rem] text-white"
+              : "text-[1.6rem] text-white/70"
+          } ${isCheckPrice ? "text-[1rem] text-white/40" : ""}`}>
             {price}
           </p>
-          <p className="text-[12px] text-white/35 leading-snug line-clamp-2">{description}</p>
+          <p className="text-[11px] text-white/35 leading-snug line-clamp-3">{description}</p>
         </div>
 
         {/* CTA */}
         {url ? (
-          <a
-            href={url} target="_blank" rel="noopener noreferrer"
-            className={`mt-4 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[12px] font-bold transition-all ${
+          <a href={url} target="_blank" rel="noopener noreferrer"
+            className={`flex items-center justify-center gap-1.5 py-2.5 text-[11px] font-bold uppercase tracking-widest transition-all ${
               isBest
-                ? "bg-primary/85 hover:bg-primary text-white"
-                : "bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white/80 border border-white/[0.06]"
+                ? "bg-white text-black hover:bg-white/90"
+                : "border border-white/[0.1] bg-white/[0.03] text-white/45 hover:text-white/80 hover:border-white/20"
             }`}
           >
-            View Deal
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            VIEW_DEAL
+            <ArrowUpRight className="w-3 h-3" />
           </a>
         ) : (
-          <div className="mt-4 py-2.5 text-center text-[12px] text-white/20 border border-white/[0.04] rounded-xl">
-            Check Current Price
+          <div className="py-2.5 text-center text-[10px] text-white/15 border border-white/[0.04] font-mono tracking-wider">
+            CHECK_CURRENT_PRICE
           </div>
         )}
       </div>
@@ -97,25 +92,22 @@ function PriceCard({
   );
 }
 
-/* ── Score badge ─────────────────────────────────────────── */
-function ScoreBadge({ score }: { score: number }) {
+/* ── Score meter ─────────────────────────────────────────── */
+function ScoreMeter({ score }: { score: number }) {
   const c = scoreColor(score);
   const l = scoreLabel(score);
   return (
     <div className="flex items-center gap-3">
-      <div className="flex flex-col items-center px-4 py-2.5 rounded-xl border border-white/[0.07] bg-white/[0.03]" style={{ borderColor: `${c}30` }}>
-        <span className="text-3xl font-black leading-none" style={{ color: c }}>{score}</span>
-        <span className="text-[9px] text-white/30 font-semibold uppercase tracking-widest">/10</span>
+      <div className="flex flex-col items-center px-3.5 py-2 border" style={{ borderColor: `${c}35` }}>
+        <span className="font-mono text-[2rem] font-bold leading-none" style={{ color: c }}>{score}</span>
+        <span className="font-mono text-[8px] text-white/25 tracking-widest">/10</span>
       </div>
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-widest" style={{ color: c }}>{l}</p>
-        <div className="flex gap-0.5 mt-1">
+        <p className="font-mono text-[10px] font-bold tracking-widest mb-1.5" style={{ color: c }}>{l}</p>
+        <div className="flex gap-0.5">
           {[...Array(10)].map((_, i) => (
-            <div
-              key={i}
-              style={{ backgroundColor: i < score ? c : undefined }}
-              className={`w-2.5 h-1 rounded-full transition-all ${i < score ? "" : "bg-white/8"}`}
-            />
+            <div key={i} style={{ backgroundColor: i < score ? c : undefined }}
+              className={`w-2.5 h-1 transition-all ${i < score ? "" : "bg-white/8"}`} />
           ))}
         </div>
       </div>
@@ -135,78 +127,71 @@ export function PriceGrid({ result }: Props) {
   };
 
   const allDeals = [
-    { ...result.bestDeal, badge: "Best Deal", isBest: true },
-    ...(result.alternatives || []).map(a => ({ ...a, badge: "Alternative", isBest: false })),
+    { ...result.bestDeal, isBest: true },
+    ...(result.alternatives || []).map(a => ({ ...a, isBest: false })),
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-      transition={{ duration: 0.4 }}
-      className="my-6"
-    >
-      {/* ── Section header ── */}
-      <div className="flex items-center justify-between mb-4">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }} className="my-5">
+
+      {/* Header bar */}
+      <div className="flex items-center justify-between mb-3 px-1">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <TrendingDown className="w-4 h-4 text-primary/60" />
-            <p className="text-[11px] font-bold uppercase tracking-widest text-white/35">
-              {allDeals.length} Prices Found
-            </p>
+          <div className="flex items-center gap-2">
+            <TrendingDown className="w-3.5 h-3.5 text-primary/50" />
+            <span className="font-mono text-[9px] tracking-widest text-white/30 uppercase">
+              {allDeals.length}_PRICES_FOUND
+            </span>
           </div>
           <div className="h-3 w-px bg-white/10" />
-          <ScoreBadge score={result.score} />
+          <ScoreMeter score={result.score} />
         </div>
         <button
           onClick={() => setShowScript(!showScript)}
-          className="text-[11px] text-primary/60 hover:text-primary/90 font-medium transition-colors underline underline-offset-2"
+          className="font-mono text-[9px] tracking-widest text-primary/50 hover:text-primary/90 transition-colors uppercase border-b border-primary/20 hover:border-primary/60"
         >
-          {showScript ? "Hide" : "Negotiation Script"}
+          {showScript ? "HIDE_SCRIPT" : "VIEW_SCRIPT"}
         </button>
       </div>
 
-      {/* ── Price cards grid ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+      {/* Price cards grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
         {allDeals.map((deal, i) => (
           <PriceCard
-            key={i}
-            idx={i}
-            platform={deal.platform}
-            price={deal.price}
-            url={deal.url || ""}
-            description={deal.description}
-            badge={deal.badge}
+            key={i} idx={i}
+            platform={deal.platform} price={deal.price}
+            url={deal.url || ""} description={deal.description}
             isBest={deal.isBest}
           />
         ))}
       </div>
 
-      {/* ── Details row ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* Details panels */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
 
         {/* AI Verdict + Red Flags */}
-        <div className="p-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] space-y-4">
+        <div className="border border-white/[0.06] bg-white/[0.015] p-4 space-y-4">
           <div>
             <div className="flex items-center gap-1.5 mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400/70" />
-              <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">AI Verdict</p>
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400/60" />
+              <span className="font-mono text-[9px] tracking-widest text-white/25">AI_VERDICT</span>
             </div>
-            <p className="text-[13px] text-white/60 leading-relaxed">{result.summary}</p>
+            <p className="text-[12px] text-white/55 leading-relaxed">{result.summary}</p>
           </div>
 
           {result.redFlags?.length > 0 && (
             <div>
               <div className="flex items-center gap-1.5 mb-2">
-                <AlertTriangle className="w-3.5 h-3.5 text-rose-400/70" />
-                <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">Watch Out For</p>
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-400/60" />
+                <span className="font-mono text-[9px] tracking-widest text-white/25">RED_FLAGS</span>
               </div>
               <div className="space-y-2">
                 {result.redFlags.map((flag, i) => (
                   <div key={i} className="flex gap-2.5 items-start">
-                    <div className="w-4 h-4 rounded-full bg-rose-500/10 border border-rose-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <span className="text-[9px] font-bold text-rose-400/60">{i + 1}</span>
+                    <div className="w-4 h-4 border border-rose-500/20 bg-rose-500/[0.06] flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <span className="font-mono text-[8px] font-bold text-rose-400/60">{i + 1}</span>
                     </div>
-                    <p className="text-[12px] text-white/50 leading-relaxed">{flag}</p>
+                    <p className="text-[11px] text-white/45 leading-relaxed">{flag}</p>
                   </div>
                 ))}
               </div>
@@ -215,49 +200,48 @@ export function PriceGrid({ result }: Props) {
         </div>
 
         {/* Negotiation script */}
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
           {showScript ? (
             <motion.div
-              initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }}
-              className="p-4 rounded-2xl border border-primary/15 bg-primary/[0.04] relative group/copy"
+              key="script"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="border border-primary/15 bg-primary/[0.03] p-4"
             >
               <div className="flex items-center gap-1.5 mb-3">
-                <CheckCircle2 className="w-3.5 h-3.5 text-primary/60" />
-                <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">Negotiation Script</p>
+                <CheckCircle2 className="w-3.5 h-3.5 text-primary/50" />
+                <span className="font-mono text-[9px] tracking-widest text-white/25">NEGOTIATION_SCRIPT</span>
               </div>
-              <p className="text-[13px] text-white/70 leading-relaxed italic font-serif mb-4">
+              <p className="text-[12px] text-white/65 leading-relaxed italic mb-4">
                 "{result.negotiationLine}"
               </p>
               <button
                 onClick={handleCopy}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.07] text-[11px] text-white/50 hover:text-white/80 transition-all font-medium"
+                className="btn-sharp-ghost text-[9px] py-2"
               >
-                {copied ? <><Check className="w-3 h-3 text-emerald-400" /> Copied!</> : <><Copy className="w-3 h-3" /> Copy Script</>}
+                {copied ? <><Check className="w-3 h-3 text-emerald-400" />COPIED</> : <><Copy className="w-3 h-3" />COPY_SCRIPT</>}
               </button>
             </motion.div>
           ) : (
             <motion.div
+              key="reveal"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="p-4 rounded-2xl border border-white/[0.05] bg-white/[0.01] flex flex-col items-center justify-center text-center cursor-pointer hover:border-white/10 transition-all"
               onClick={() => setShowScript(true)}
+              className="border border-white/[0.05] bg-white/[0.01] p-4 flex flex-col items-center justify-center text-center cursor-pointer hover:border-white/10 transition-all"
             >
-              <CheckCircle2 className="w-8 h-8 text-primary/20 mb-2" />
-              <p className="text-[11px] font-bold uppercase tracking-widest text-white/20 mb-1">Negotiation Script</p>
-              <p className="text-[11px] text-white/15">Click to reveal your deal-closing line</p>
+              <CheckCircle2 className="w-8 h-8 text-primary/15 mb-2" />
+              <p className="font-mono text-[9px] tracking-widest text-white/20 mb-1">NEGOTIATION_SCRIPT</p>
+              <p className="text-[10px] text-white/15">Click to reveal your deal-closing line</p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between mt-3 px-1">
-        <div className="flex items-center gap-1.5">
-          <Tag className="w-3 h-3 text-white/15" />
-          <span className="text-[10px] text-white/15 uppercase tracking-wider">Live prices · May vary</span>
-        </div>
+      <div className="flex items-center justify-between mt-2 px-1">
+        <span className="font-mono text-[8px] tracking-widest text-white/12">LIVE_PRICES · MAY_VARY · POWERED_BY_FIRECRAWL</span>
         <div className="flex gap-0.5">
           {[...Array(5)].map((_, i) => (
-            <Star key={i} className={`w-3 h-3 ${i < Math.round(result.score / 2) ? "fill-amber-400/60 text-amber-400/60" : "text-white/8"}`} />
+            <Star key={i} className={`w-3 h-3 ${i < Math.round(result.score / 2) ? "fill-amber-400/50 text-amber-400/50" : "text-white/8"}`} />
           ))}
         </div>
       </div>
@@ -265,7 +249,6 @@ export function PriceGrid({ result }: Props) {
   );
 }
 
-/* Keep backward compat export */
 export function DealCard({ result }: Props) {
   return <PriceGrid result={result} />;
 }

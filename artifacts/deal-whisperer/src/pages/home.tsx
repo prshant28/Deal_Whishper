@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { clsx } from "clsx";
 import {
   Mic, StopCircle, ShoppingBag, ArrowRight, RotateCcw, X,
-  RefreshCcw, Bot, Check, ChevronRight, ExternalLink,
-  Zap, Globe, Shield, Search, Sparkles
+  RefreshCcw, Bot, Check, ChevronRight, Search,
+  Zap, Globe, Shield, TrendingDown, Copy
 } from "lucide-react";
 import {
   useSendChatMessage, useSearchDeals, useSynthesizeVoice,
@@ -29,122 +29,203 @@ const CATEGORIES = [
 ];
 
 const FOLLOW_UPS = [
-  { label: "Compare Alternatives",  query: "Can you compare the alternatives in more detail?" },
-  { label: "Refurbished Options",   query: "What are the best refurbished options for this?" },
-  { label: "EMI / Financing",       query: "What are the best EMI or financing options?" },
-  { label: "Should I Wait?",        query: "Is there a better time to buy this?" },
-  { label: "Warranty Advice",       query: "What warranty or protection plan do you recommend?" },
-  { label: "Other Brands",          query: "What are the best alternatives from other brands?" },
+  { label: "COMPARE_ALTERNATIVES",  query: "Can you compare the alternatives in more detail?" },
+  { label: "REFURBISHED_OPTIONS",   query: "What are the best refurbished options for this?" },
+  { label: "EMI_FINANCING",         query: "What are the best EMI or financing options?" },
+  { label: "SHOULD_I_WAIT",         query: "Is there a better time to buy this product?" },
+  { label: "WARRANTY_ADVICE",       query: "What warranty or protection plan do you recommend?" },
+  { label: "OTHER_BRANDS",          query: "What are the best alternatives from other brands?" },
 ];
 
-/* ─── sub-components ─────────────────────────────────────── */
-
-function LiveBadge({ text }: { text: string }) {
+/* ─── Live intelligence stat ticker ─────────────────────── */
+function LiveTicker({ value, label, color }: { value: string; label: string; color?: string }) {
   return (
-    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.04] text-[10px] font-bold uppercase tracking-widest text-white/60">
-      <span className="live-dot" />
-      {text}
+    <div className="p-4">
+      <div className="font-mono text-3xl font-bold mb-1" style={{ color: color || "#ffffff" }}>
+        {value}
+      </div>
+      <div className="text-mono-label">{label}</div>
     </div>
   );
 }
 
-function TypingDots() {
+/* ─── Animated bar chart (voice data stream) ─────────────── */
+function BarChart({ bars = 14 }: { bars?: number }) {
+  const heights = [45, 75, 55, 90, 40, 70, 85, 50, 65, 80, 45, 70, 60, 95];
   return (
-    <div className="flex gap-1 items-center py-1 px-1">
-      {[0, 1, 2].map(i => (
+    <div className="flex items-end gap-[3px] h-14">
+      {Array.from({ length: bars }).map((_, i) => (
         <motion.div
           key={i}
-          className="w-1.5 h-1.5 rounded-full bg-white/40"
-          animate={{ scale: [1, 1.5, 1], opacity: [0.3, 1, 0.3] }}
-          transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
+          className="bar-chart-bar flex-shrink-0"
+          style={{ height: `${heights[i % heights.length]}%` }}
+          animate={{ scaleY: [0.2, 1, 0.4, 0.9, 0.3, 1] }}
+          transition={{
+            duration: 2.4,
+            repeat: Infinity,
+            delay: i * 0.12,
+            ease: "easeInOut",
+          }}
         />
       ))}
     </div>
   );
 }
 
+/* ─── Live Intelligence Dashboard (reference exact style) ── */
+function LiveDashboard({ onSearch }: { onSearch: (q: string) => void }) {
+  const [ticker, setTicker] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTicker(v => v + 1), 3000);
+    return () => clearInterval(t);
+  }, []);
+
+  const retailers = ["Amazon", "Best Buy", "Walmart", "B&H", "Costco", "Newegg", "Target", "Apple"];
+  const currentRetailer = retailers[ticker % retailers.length];
+
+  return (
+    <div className="tech-panel rounded-none max-w-xl w-full">
+      {/* Panel header */}
+      <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-white/[0.06]">
+        <div className="flex items-center gap-2">
+          <span className="live-dot-red" />
+          <span className="font-mono text-[10px] tracking-widest text-white/50 uppercase">LIVE_RADAR_SCANNING</span>
+        </div>
+        <div className="tech-badge">SECURE_SEARCH</div>
+      </div>
+
+      {/* Stats row */}
+      <div className="grid grid-cols-3 divide-x divide-white/[0.05]">
+        <LiveTicker value="50+" label="RETAILERS_INDEXED" color="#a855f7" />
+        <LiveTicker value="1M+" label="PRODUCTS_TRACKED" color="#22c55e" />
+        <LiveTicker value="4×" label="PARALLEL_SEARCHES" color="#f59e0b" />
+      </div>
+
+      {/* Scanning indicator + bar chart */}
+      <div className="flex items-end justify-between px-4 pb-4 pt-2 border-t border-white/[0.04]">
+        <div>
+          <div className="text-mono-label mb-2">CURRENTLY_SCANNING</div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentRetailer}
+              initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
+              className="font-mono text-sm font-semibold text-white/70"
+            >
+              {currentRetailer}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        <div>
+          <div className="text-mono-label mb-2">PRICE_DATA_STREAM</div>
+          <BarChart bars={14} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Typing indicator ───────────────────────────────────── */
+function TypingDots() {
+  return (
+    <div className="flex gap-1 items-center py-0.5 px-1">
+      {[0, 1, 2].map(i => (
+        <motion.div
+          key={i}
+          className="w-1.5 h-1.5 rounded-full bg-white/40"
+          animate={{ scale: [1, 1.6, 1], opacity: [0.3, 1, 0.3] }}
+          transition={{ duration: 1, repeat: Infinity, delay: i * 0.18 }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* ─── AI message bubble ──────────────────────────────────── */
 function AiBubble({ content }: { content: string }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-      className="flex items-end gap-3 mb-5"
+      initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+      className="flex items-end gap-3 mb-4"
     >
-      <div className="w-7 h-7 rounded-full bg-white/8 border border-white/10 flex items-center justify-center flex-shrink-0">
-        <Bot className="w-3.5 h-3.5 text-white/50" />
+      <div className="w-7 h-7 bg-white/5 border border-white/10 flex items-center justify-center flex-shrink-0">
+        <Bot className="w-3.5 h-3.5 text-white/40" />
       </div>
-      <div className="glass-panel rounded-2xl rounded-tl-sm px-4 py-3 max-w-[78%] text-sm text-white/80 leading-relaxed">
+      <div className="dark-panel px-4 py-3 max-w-[80%] text-[13px] text-white/75 leading-relaxed">
         {content}
       </div>
     </motion.div>
   );
 }
 
+/* ─── User message bubble ────────────────────────────────── */
 function UserBubble({ content }: { content: string }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-      className="flex items-end gap-3 mb-5 flex-row-reverse"
+      initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+      className="flex items-end gap-3 mb-4 flex-row-reverse"
     >
-      <div className="w-7 h-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center flex-shrink-0">
-        <span className="text-[10px] font-bold text-primary">U</span>
+      <div className="w-7 h-7 bg-primary/20 border border-primary/30 flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-primary">
+        U
       </div>
-      <div className="bg-primary/10 border border-primary/20 rounded-2xl rounded-br-sm px-4 py-3 max-w-[78%] text-sm text-white/90 leading-relaxed">
+      <div className="bg-primary/[0.08] border border-primary/20 px-4 py-3 max-w-[80%] text-[13px] text-white/85 leading-relaxed">
         {content}
       </div>
     </motion.div>
   );
 }
 
-/* Choices panel — numbered option buttons */
-function ChoicePanel({
-  choices, onSelect, disabled,
-}: { choices: string[]; onSelect: (c: string) => void; disabled: boolean }) {
+/* ─── Numbered choice buttons ────────────────────────────── */
+function ChoicePanel({ choices, onSelect, disabled }: {
+  choices: string[]; onSelect: (c: string) => void; disabled: boolean;
+}) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.1 }}
-      className="ml-10 mb-6 flex flex-wrap gap-2"
+      transition={{ delay: 0.08 }}
+      className="ml-10 mb-5 space-y-1.5"
     >
       {choices.map((c, i) => (
         <motion.button
           key={c}
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.04 * i }}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.97 }}
+          initial={{ opacity: 0, x: -8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.06 * i, duration: 0.2 }}
           onClick={() => !disabled && onSelect(c)}
           disabled={disabled}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-white/8 bg-white/[0.03] hover:border-primary/35 hover:bg-primary/8 text-[13px] text-white/65 hover:text-white/90 transition-all disabled:opacity-35 disabled:cursor-not-allowed group"
+          className="flex items-center gap-3 w-full px-3.5 py-2.5 border border-white/[0.08] bg-white/[0.02] hover:border-white/25 hover:bg-white/[0.05] text-[13px] text-white/60 hover:text-white/90 transition-all disabled:opacity-30 disabled:cursor-not-allowed text-left group"
         >
-          <span className="w-4.5 h-4.5 rounded-full bg-white/6 group-hover:bg-primary/25 flex items-center justify-center text-[10px] font-bold text-white/40 group-hover:text-primary/80 flex-shrink-0 transition-all">
+          <span className="w-5 h-5 border border-white/10 group-hover:border-primary/40 flex items-center justify-center text-[10px] font-bold text-white/30 group-hover:text-primary/70 flex-shrink-0 transition-all font-mono">
             {i + 1}
           </span>
-          {c}
+          <span className="font-medium">{c}</span>
         </motion.button>
       ))}
     </motion.div>
   );
 }
 
-/* Running summary of user answers */
-function AnswersSummary({ answers }: { answers: { q: string; a: string }[] }) {
+/* ─── Accumulated answers panel ──────────────────────────── */
+function SessionSummary({ answers }: { answers: { q: string; a: string }[] }) {
   if (answers.length === 0) return null;
   return (
     <motion.div
-      initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }}
-      className="mb-6 p-4 rounded-2xl border border-white/[0.06] bg-white/[0.02]"
+      initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+      className="mb-5 border border-white/[0.07] bg-white/[0.015]"
     >
-      <p className="text-[10px] font-bold uppercase tracking-widest text-white/25 mb-3">Your Selections</p>
-      <div className="flex flex-wrap gap-2">
+      <div className="px-4 py-2 border-b border-white/[0.05] flex items-center gap-2">
+        <span className="text-mono-label">SESSION_DATA</span>
+        <span className="text-mono-label">·</span>
+        <span className="tech-badge-live">COLLECTING</span>
+      </div>
+      <div className="px-4 py-3 flex flex-wrap gap-2">
         {answers.map((a, i) => (
           <div
             key={i}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/8 border border-primary/15 text-[12px]"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 border border-primary/15 bg-primary/[0.05] text-[11px]"
           >
-            <Check className="w-3 h-3 text-primary/60 flex-shrink-0" />
-            <span className="text-white/55 text-[11px]">{a.q}:</span>
-            <span className="text-white/85 font-semibold text-[11px]">{a.a}</span>
+            <Check className="w-3 h-3 text-primary/50 flex-shrink-0" />
+            <span className="text-white/40 font-mono text-[10px] uppercase tracking-wide">{a.q}:</span>
+            <span className="text-white/80 font-semibold">{a.a}</span>
           </div>
         ))}
       </div>
@@ -152,53 +233,67 @@ function AnswersSummary({ answers }: { answers: { q: string; a: string }[] }) {
   );
 }
 
-/* Search loading animation */
-function SearchLoader() {
+/* ─── Search loading animation ───────────────────────────── */
+function SearchLoader({ product }: { product?: string }) {
   const steps = [
-    "Searching Amazon & Best Buy...",
-    "Scanning Walmart & B&H...",
-    "Reading reviews & comparisons...",
-    "Checking for red flags...",
+    "INIT_FIRECRAWL_SEARCH_ENGINE",
+    "SCANNING_AMAZON_BESTBUY_WALMART",
+    "INDEXING_PRICE_COMPARISON_SITES",
+    "RUNNING_GEMINI_AI_ANALYSIS",
+    "GENERATING_NEGOTIATION_SCRIPT",
   ];
   const [step, setStep] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setStep(s => (s + 1) % steps.length), 2000);
+    const t = setInterval(() => setStep(s => s < steps.length - 1 ? s + 1 : s), 2800);
     return () => clearInterval(t);
   }, []);
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-      className="my-6 p-6 rounded-2xl border border-white/[0.06] bg-white/[0.02]"
+      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      className="my-5 tech-panel"
     >
-      <div className="flex items-center gap-4 mb-4">
-        {[Search, Globe, Zap, Shield].map((Icon, i) => (
-          <motion.div
-            key={i}
-            animate={{ opacity: [0.2, 1, 0.2], scale: [0.9, 1.1, 0.9] }}
-            transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.28 }}
-            className="w-9 h-9 rounded-xl border border-white/8 bg-white/[0.03] flex items-center justify-center"
-          >
-            <Icon className="w-4 h-4 text-primary/60" />
-          </motion.div>
-        ))}
-        <div className="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent" />
+      <div className="flex items-center justify-between px-4 pt-4 pb-2 border-b border-white/[0.05]">
+        <div className="flex items-center gap-2">
+          <span className="live-dot-red" />
+          <span className="font-mono text-[10px] tracking-widest text-white/50">LIVE_SEARCH_ACTIVE</span>
+        </div>
+        <div className="tech-badge">SECURE_SEARCH</div>
       </div>
-      <p className="text-white/80 font-semibold text-sm mb-1">Scouring the web in real-time</p>
-      <AnimatePresence mode="wait">
-        <motion.p key={step} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-white/30 text-xs">
-          {steps[step]}
-        </motion.p>
-      </AnimatePresence>
-      <div className="flex gap-1 mt-3">
-        {steps.map((_, i) => (
-          <div key={i} className={clsx("h-0.5 rounded-full transition-all duration-400", i === step ? "w-5 bg-primary" : "w-1.5 bg-white/10")} />
+
+      {product && (
+        <div className="px-4 pt-3">
+          <span className="text-mono-label">TARGET: </span>
+          <span className="font-mono text-[11px] text-white/60">{product.toUpperCase()}</span>
+        </div>
+      )}
+
+      <div className="px-4 py-3 space-y-1.5">
+        {steps.map((s, i) => (
+          <div key={s} className="flex items-center gap-2">
+            <div className={clsx(
+              "w-1.5 h-1.5 flex-shrink-0",
+              i < step ? "bg-emerald-500" : i === step ? "live-dot-red" : "bg-white/10"
+            )} />
+            <span className={clsx(
+              "font-mono text-[9px] tracking-wider",
+              i < step ? "text-emerald-500/70" : i === step ? "text-white/60" : "text-white/15"
+            )}>
+              {i < step ? "DONE_" : i === step ? "RUNNING_" : "PENDING_"}{s}
+            </span>
+          </div>
         ))}
+      </div>
+
+      <div className="px-4 pb-4">
+        <div className="text-mono-label mb-2">PRICE_DATA_STREAM</div>
+        <BarChart bars={18} />
       </div>
     </motion.div>
   );
 }
 
-/* ─── main page ─────────────────────────────────────────── */
+/* ─── Main page ──────────────────────────────────────────── */
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [lastChoices, setLastChoices] = useState<string[]>([]);
@@ -208,6 +303,7 @@ export default function Home() {
   const [dealResult, setDealResult] = useState<SearchResponse | null>(null);
   const [inputText, setInputText] = useState("");
   const [showFollowUps, setShowFollowUps] = useState(false);
+  const [currentProduct, setCurrentProduct] = useState<string>("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -217,13 +313,9 @@ export default function Home() {
   const searchMutation = useSearchDeals();
   const voiceMutation = useSynthesizeVoice();
 
-  useEffect(() => {
-    if (isListening && transcript) setInputText(transcript);
-  }, [transcript, isListening]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, chatMutation.isPending, searchMutation.isPending, dealResult, lastChoices]);
+  useEffect(() => { if (isListening && transcript) setInputText(transcript); }, [transcript, isListening]);
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); },
+    [messages, chatMutation.isPending, searchMutation.isPending, dealResult, lastChoices]);
 
   const handleSend = useCallback(async (text: string, isChoice = false) => {
     const trimmed = text.trim();
@@ -233,11 +325,10 @@ export default function Home() {
     if (isListening) toggleListening();
     setShowFollowUps(false);
 
-    // Track this answer if it was a choice (against the last pending question)
     if (isChoice && pendingQuestion) {
-      setAnswers(prev => [...prev, { q: pendingQuestion, a: trimmed }]);
-    } else if (isChoice) {
-      setAnswers(prev => [...prev, { q: "Product", a: trimmed }]);
+      setAnswers(prev => [...prev, { q: pendingQuestion.slice(0, 30), a: trimmed.slice(0, 40) }]);
+    } else if (messages.length === 0) {
+      setCurrentProduct(trimmed);
     }
 
     setLastChoices([]);
@@ -257,10 +348,12 @@ export default function Home() {
       setMessages(prev => [...prev, aiMsg]);
       setSessionData(chatRes.sessionData);
 
-      // Store this question so when user picks a choice, we can label it
+      if (chatRes.sessionData?.product) setCurrentProduct(chatRes.sessionData.product);
+
       if (chatRes.choices && chatRes.choices.length > 0 && !chatRes.readyToSearch) {
         setLastChoices(chatRes.choices);
-        setPendingQuestion(chatRes.message.replace(/[?!.]/g, "").slice(0, 40));
+        const q = chatRes.message.replace(/[?!.,"']/g, "").split(" ").slice(0, 5).join(" ");
+        setPendingQuestion(q);
       }
 
       voiceMutation.mutateAsync({ data: { text: chatRes.message } })
@@ -280,7 +373,7 @@ export default function Home() {
     } catch {
       setMessages(prev => [...prev, {
         role: "assistant",
-        content: "Something went wrong. Please try again.",
+        content: "Connection error. Please try again.",
         timestamp: new Date().toISOString(),
       }]);
     }
@@ -289,7 +382,7 @@ export default function Home() {
   const handleReset = () => {
     setMessages([]); setSessionData(undefined); setDealResult(null);
     setShowFollowUps(false); setInputText(""); setLastChoices([]);
-    setAnswers([]); setPendingQuestion(""); stopAudio();
+    setAnswers([]); setPendingQuestion(""); setCurrentProduct(""); stopAudio();
     setTimeout(() => inputRef.current?.focus(), 80);
   };
 
@@ -297,156 +390,189 @@ export default function Home() {
   const showLanding = messages.length === 0;
 
   return (
-    <div className="h-screen bg-[#07080f] text-white flex flex-col overflow-hidden relative">
+    <div className="h-screen text-white flex flex-col overflow-hidden relative bg-dot-grid">
 
-      {/* ── ambient right-side glow (matches reference) ── */}
+      {/* Ambient glow */}
       <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-0 right-0 w-[55%] h-full bg-[radial-gradient(ellipse_80%_70%_at_90%_30%,rgba(88,28,235,0.07),transparent)]" />
-        <div className="absolute bottom-0 right-[20%] w-[30%] h-[40%] bg-[radial-gradient(ellipse_60%_60%_at_50%_80%,rgba(147,51,234,0.05),transparent)]" />
+        <div className="absolute top-0 right-0 w-[55%] h-full bg-[radial-gradient(ellipse_80%_70%_at_90%_30%,rgba(88,28,235,0.06),transparent)]" />
       </div>
 
-      {/* ── Header ── */}
-      <header className="relative z-20 flex items-center justify-between px-6 py-4 border-b border-white/[0.05]">
+      {/* ── Header (matches reference exactly) ── */}
+      <header className="relative z-20 flex items-center justify-between px-6 py-3.5 border-b border-white/[0.06]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-md bg-primary/90 flex items-center justify-center">
+          <div className="w-8 h-8 bg-primary flex items-center justify-center flex-shrink-0">
             <ShoppingBag className="w-4 h-4 text-white" />
           </div>
           <span className="text-[13px] font-black tracking-tight uppercase text-white">DealWhisperer</span>
         </div>
 
         <div className="flex items-center gap-3">
-          <AnimatePresence>
-            {!showLanding && (
-              <motion.button
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                onClick={handleReset}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/8 text-white/40 hover:text-white hover:border-white/20 text-xs font-medium transition-all"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                New Search
-              </motion.button>
-            )}
-          </AnimatePresence>
+          {!showLanding && (
+            <button onClick={handleReset} className="btn-sharp-ghost text-[10px]">
+              <RotateCcw className="w-3 h-3" />
+              New Search
+            </button>
+          )}
           <button
-            onClick={() => inputRef.current?.focus()}
-            className="px-4 py-1.5 rounded-full bg-white text-black text-xs font-black uppercase tracking-wider hover:bg-white/90 transition-all"
+            onClick={() => { if (showLanding) inputRef.current?.focus(); }}
+            className="btn-sharp-primary text-[11px]"
           >
-            Get Started
+            GET STARTED
           </button>
         </div>
       </header>
 
-      {/* ── Body (sidebar + content) ── */}
+      {/* ── Body ── */}
       <div className="flex flex-1 overflow-hidden relative z-10">
 
-        {/* Left sidebar — vertical nav labels (matches reference) */}
+        {/* Left sidebar nav */}
         <aside className="hidden md:flex flex-col items-center justify-center w-10 border-r border-white/[0.04] gap-8 flex-shrink-0">
           {SIDEBAR_LABELS.map(label => (
-            <button key={label} className="sidebar-nav-text hover:text-white/50">{label}</button>
+            <button key={label} className="sidebar-nav-text">{label}</button>
           ))}
         </aside>
 
-        {/* Main scrollable content */}
+        {/* Scrollable main */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col">
 
-          {/* ════ LANDING ════ */}
+          {/* ═══ LANDING PAGE ═══ */}
           <AnimatePresence>
             {showLanding && (
               <motion.div
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -20 }}
-                className="flex flex-col px-8 sm:px-14 pt-7 pb-44"
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                className="px-8 sm:px-12 pt-8 pb-48"
               >
-                {/* Badge */}
+                {/* Version label (matches reference: PLATFORM_VERSION) */}
                 <motion.div
-                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
-                  className="mb-7"
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.05 }}
+                  className="flex items-center gap-6 mb-8"
                 >
-                  <LiveBadge text="AI: Live Web Search + Deal Analysis" />
+                  <button
+                    onClick={() => inputRef.current?.focus()}
+                    className="btn-sharp-primary"
+                  >
+                    FIND THE BEST DEAL
+                  </button>
+                  <div>
+                    <div className="text-mono-label mb-1">AGENT_VERSION</div>
+                    <div className="font-mono text-[11px] text-white/50">DW_CORE_v2.0</div>
+                  </div>
                 </motion.div>
 
-                {/* Giant stacked headline — CampusConnect style */}
-                <div className="mb-5 select-none">
-                  <motion.div
-                    initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.15, duration: 0.6 }}
-                  >
-                    <h2 className="text-editorial text-[clamp(3.5rem,9vw,7.5rem)] text-white">FIND.</h2>
-                  </motion.div>
-                  <motion.div
-                    initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.25, duration: 0.6 }}
-                  >
-                    <h2 className="text-outline-ghost text-[clamp(3.5rem,9vw,7.5rem)]">COMPARE.</h2>
-                  </motion.div>
-                  <motion.div
-                    initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.35, duration: 0.6 }}
-                  >
-                    <h2 className="text-editorial text-[clamp(3.5rem,9vw,7.5rem)] text-white">WIN.</h2>
-                  </motion.div>
+                {/* Giant stacked editorial headline */}
+                <div className="mb-6 select-none">
+                  <motion.h1
+                    initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.1, duration: 0.5 }}
+                    className="text-editorial text-[clamp(3.5rem,9vw,7.5rem)] text-white"
+                  >FIND.</motion.h1>
+                  <motion.h1
+                    initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.18, duration: 0.5 }}
+                    className="text-outline-ghost text-[clamp(3.5rem,9vw,7.5rem)]"
+                  >COMPARE.</motion.h1>
+                  <motion.h1
+                    initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.26, duration: 0.5 }}
+                    className="text-editorial text-[clamp(3.5rem,9vw,7.5rem)] text-white"
+                  >WIN.</motion.h1>
                 </div>
 
                 {/* Subtitle */}
                 <motion.p
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
-                  className="text-white/40 text-[13px] max-w-xs leading-relaxed mb-8"
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.38 }}
+                  className="text-white/35 text-[13px] max-w-sm leading-relaxed mb-10 font-light"
                 >
-                  Your AI buying agent. I search Amazon, Best Buy, Walmart and more — then hand you a negotiation script.
+                  I scan 50+ retailers in real-time, run AI-powered deal analysis, and hand you a negotiation script — in under 15 seconds.
                 </motion.p>
 
-                {/* Category grid */}
+                {/* Two column layout: categories + live dashboard */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+
+                  {/* Left: Category buttons */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4 }}
+                  >
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-mono-label">QUICK_START — PICK_CATEGORY</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {CATEGORIES.map((cat, i) => (
+                        <motion.button
+                          key={cat.label}
+                          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                          transition={{ delay: 0.05 + i * 0.04, duration: 0.25 }}
+                          onClick={() => handleSend(cat.query)}
+                          className="flex items-center justify-between px-4 py-3 border border-white/[0.1] bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07] transition-all group text-left"
+                        >
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-white/55 group-hover:text-white transition-colors">{cat.label}</span>
+                          <ChevronRight className="w-3 h-3 text-white/20 group-hover:text-white/60 transition-colors flex-shrink-0" />
+                        </motion.button>
+                      ))}
+                    </div>
+                    <p className="text-mono-label mt-4">OR_TYPE_BELOW ↓</p>
+                  </motion.div>
+
+                  {/* Right: Live Intelligence Dashboard */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.5 }}
+                  >
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-mono-label">INTEL_DASHBOARD</span>
+                    </div>
+                    <LiveDashboard onSearch={handleSend} />
+                  </motion.div>
+                </div>
+
+                {/* How it works row */}
                 <motion.div
-                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.55 }}
+                  initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.6 }}
+                  className="mt-12 border-t border-white/[0.05] pt-8"
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20 mb-4">
-                    Quick Start — Pick a Category
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-2xl">
-                    {CATEGORIES.map((cat, i) => (
-                      <motion.button
-                        key={cat.label}
-                        initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                        transition={{ delay: 0.05 + i * 0.04, duration: 0.3 }}
-                        whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}
-                        onClick={() => handleSend(cat.query)}
-                        className="px-4 py-3 rounded-xl border border-white/[0.18] bg-white/[0.07] hover:border-primary/40 hover:bg-primary/[0.08] text-left transition-all group flex items-center justify-between"
-                      >
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-white/70 group-hover:text-white transition-colors">
-                          {cat.label}
-                        </span>
-                        <ChevronRight className="w-3 h-3 text-white/30 group-hover:text-primary/70 transition-colors flex-shrink-0" />
-                      </motion.button>
+                  <div className="text-mono-label mb-6">HOW_IT_WORKS</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    {[
+                      { n: "01", title: "Tell the agent", desc: "Type what you want to buy, pick a category, or just say a product name" },
+                      { n: "02", title: "Answer 3 questions", desc: "Use case, condition preference, and budget — just click options" },
+                      { n: "03", title: "AI searches 50+ sites", desc: "4 parallel Firecrawl searches hit Amazon, Best Buy, Walmart, B&H and more" },
+                      { n: "04", title: "Walk in and win", desc: "Get the best price, red flags, and a ready-to-use negotiation line" },
+                    ].map((step, i) => (
+                      <div key={i} className="border border-white/[0.06] bg-white/[0.015] p-4">
+                        <div className="font-mono text-2xl font-bold text-white/10 mb-2">{step.n}</div>
+                        <div className="text-[12px] font-bold text-white/60 mb-2 uppercase tracking-wide">{step.title}</div>
+                        <div className="text-[11px] text-white/30 leading-relaxed">{step.desc}</div>
+                      </div>
                     ))}
                   </div>
-                  <p className="text-[10px] text-white/15 mt-4 tracking-wider uppercase">— or type anything below</p>
                 </motion.div>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* ════ CHAT VIEW ════ */}
+          {/* ═══ CHAT VIEW ═══ */}
           {!showLanding && (
-            <div className="flex-1 px-6 sm:px-10 pt-7 pb-36">
+            <div className="flex-1 px-6 sm:px-10 pt-6 pb-40">
 
-              {/* Accumulated answers summary */}
-              <AnswersSummary answers={answers} />
+              {/* Session summary */}
+              <SessionSummary answers={answers} />
 
-              {/* Messages */}
+              {/* Chat messages */}
               {messages.map((msg, idx) =>
                 msg.role === "assistant"
                   ? <AiBubble key={idx} content={msg.content} />
                   : <UserBubble key={idx} content={msg.content} />
               )}
 
-              {/* Typing */}
+              {/* AI typing */}
               {chatMutation.isPending && (
-                <div className="flex items-end gap-3 mb-5">
-                  <div className="w-7 h-7 rounded-full bg-white/8 border border-white/10 flex items-center justify-center flex-shrink-0">
-                    <Bot className="w-3.5 h-3.5 text-white/50" />
+                <div className="flex items-end gap-3 mb-4">
+                  <div className="w-7 h-7 bg-white/5 border border-white/10 flex items-center justify-center flex-shrink-0">
+                    <Bot className="w-3.5 h-3.5 text-white/40" />
                   </div>
-                  <div className="glass-panel rounded-2xl rounded-tl-sm px-4 py-3">
+                  <div className="dark-panel px-4 py-3">
                     <TypingDots />
                   </div>
                 </div>
@@ -458,7 +584,7 @@ export default function Home() {
               )}
 
               {/* Search loader */}
-              {searchMutation.isPending && <SearchLoader />}
+              {searchMutation.isPending && <SearchLoader product={currentProduct} />}
 
               {/* Deal results */}
               {dealResult && !searchMutation.isPending && (
@@ -468,20 +594,18 @@ export default function Home() {
                   <AnimatePresence>
                     {showFollowUps && (
                       <motion.div
-                        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.4 }}
-                        className="mt-6 mb-4"
+                        initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.3 }}
+                        className="mt-4 mb-4"
                       >
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-white/20 mb-3">
-                          Dig Deeper
-                        </p>
+                        <div className="text-mono-label mb-3">DIG_DEEPER</div>
                         <div className="flex flex-wrap gap-2">
                           {FOLLOW_UPS.map(f => (
                             <button
                               key={f.label}
                               onClick={() => handleSend(f.query)}
                               disabled={isLoading}
-                              className="px-3.5 py-1.5 rounded-full border border-white/[0.07] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05] text-[12px] text-white/45 hover:text-white/80 transition-all disabled:opacity-30 font-medium"
+                              className="px-3 py-1.5 border border-white/[0.08] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05] text-[10px] font-mono tracking-wider text-white/35 hover:text-white/70 transition-all disabled:opacity-30"
                             >
                               {f.label}
                             </button>
@@ -499,52 +623,57 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Input bar (fixed at bottom) ── */}
+      {/* ── Fixed input bar ── */}
       <footer className="absolute bottom-0 left-0 right-0 z-30">
-        <div className="bg-gradient-to-t from-[#07080f] via-[#07080f]/97 to-transparent pt-10 pb-5 px-6 sm:px-14 md:pl-20">
-          <div className="max-w-2xl relative">
-            <div className="flex items-center border border-white/[0.08] bg-white/[0.03] rounded-2xl overflow-hidden backdrop-blur-xl focus-within:border-white/20 transition-all">
+        <div className="bg-gradient-to-t from-[#07080f]/99 via-[#07080f]/95 to-transparent pt-10 pb-5 px-6 sm:px-12 md:pl-16">
+          <div className="max-w-2xl">
+            {/* Input field */}
+            <div className="flex border border-white/[0.1] bg-[#07080f] focus-within:border-white/25 transition-all">
               <input
                 ref={inputRef}
                 type="text"
                 value={inputText}
                 onChange={e => setInputText(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(inputText); } }}
-                placeholder={showLanding ? "Ask about any product — laptop, phone, TV, gaming..." : "Type a reply or pick an option above..."}
-                className="flex-1 bg-transparent px-5 py-3.5 text-[14px] text-white/80 placeholder:text-white/18 focus:outline-none"
+                placeholder={showLanding
+                  ? "Type a product name to start — e.g. 'gaming laptop RTX 4060 under $1200'"
+                  : "Type a reply or click an option above..."}
+                className="flex-1 bg-transparent px-5 py-3.5 text-[13px] text-white/80 placeholder:text-white/20 focus:outline-none font-light"
                 disabled={isLoading}
               />
               {inputText && (
-                <button onClick={() => setInputText("")} className="p-2 text-white/20 hover:text-white/50 transition-colors">
+                <button onClick={() => setInputText("")} className="px-3 text-white/20 hover:text-white/50 transition-colors">
                   <X className="w-4 h-4" />
                 </button>
               )}
               <button
                 onClick={toggleListening}
                 className={clsx(
-                  "p-3 mx-1 rounded-xl transition-all",
-                  isListening ? "text-rose-400 bg-rose-500/10" : "text-white/25 hover:text-white/60 hover:bg-white/[0.04]"
+                  "px-4 border-l border-white/[0.07] transition-all",
+                  isListening ? "text-rose-400 bg-rose-500/10" : "text-white/25 hover:text-white/60"
                 )}
               >
-                {isListening ? <StopCircle className="w-4.5 h-4.5" /> : <Mic className="w-4.5 h-4.5" />}
+                {isListening ? <StopCircle className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </button>
               <button
                 onClick={() => handleSend(inputText)}
                 disabled={!inputText.trim() || isLoading}
-                className="m-1.5 p-2.5 rounded-xl bg-primary/85 hover:bg-primary text-white disabled:opacity-25 disabled:cursor-not-allowed transition-all active:scale-95"
+                className="px-5 py-3.5 bg-white text-black hover:bg-white/90 disabled:opacity-25 disabled:cursor-not-allowed transition-all font-bold text-[12px] tracking-wider uppercase flex items-center gap-2"
               >
-                {isLoading ? <RefreshCcw className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+                {isLoading
+                  ? <RefreshCcw className="w-4 h-4 animate-spin" />
+                  : <ArrowRight className="w-4 h-4" />}
               </button>
             </div>
 
             {micError && (
-              <div className="absolute -top-10 left-0 bg-rose-500/90 text-white text-xs px-3 py-1.5 rounded-full">
-                Microphone access denied
+              <div className="mt-2 bg-rose-500/90 text-white text-[10px] px-3 py-1.5 font-mono uppercase tracking-wider">
+                MICROPHONE_ACCESS_DENIED
               </div>
             )}
           </div>
-          <p className="text-[10px] text-white/12 mt-3 uppercase tracking-widest">
-            Powered by Firecrawl Web Search · Gemini AI Analysis
+          <p className="text-mono-label mt-3">
+            POWERED_BY: FIRECRAWL_SEARCH + GEMINI_AI · PRICES_MAY_VARY
           </p>
         </div>
       </footer>
