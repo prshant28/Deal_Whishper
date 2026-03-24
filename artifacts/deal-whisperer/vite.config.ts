@@ -62,6 +62,10 @@ export default defineConfig({
     port,
     host: "0.0.0.0",
     allowedHosts: true,
+    headers: {
+      "Permissions-Policy": "microphone=*, camera=()",
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+    },
     fs: {
       strict: true,
       deny: ["**/.*"],
@@ -71,5 +75,9 @@ export default defineConfig({
     port,
     host: "0.0.0.0",
     allowedHosts: true,
+    headers: {
+      "Permissions-Policy": "microphone=*, camera=()",
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+    },
   },
 });

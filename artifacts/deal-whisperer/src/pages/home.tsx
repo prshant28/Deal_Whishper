@@ -307,7 +307,7 @@ export default function Home() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { isListening, transcript, setTranscript, toggleListening, error: micError } = useSpeechRecognition();
+  const { isListening, transcript, setTranscript, toggleListening, permissionState, error: micError } = useSpeechRecognition();
   const { playBase64, stop: stopAudio } = useAudioPlayer();
   const chatMutation = useSendChatMessage();
   const searchMutation = useSearchDeals();
@@ -628,7 +628,7 @@ export default function Home() {
         <div className="bg-gradient-to-t from-[#07080f]/99 via-[#07080f]/95 to-transparent pt-10 pb-5 px-6 sm:px-12 md:pl-16">
           <div className="max-w-2xl">
             {/* Input field */}
-            <div className="flex border border-white/[0.1] bg-[#07080f] focus-within:border-white/25 transition-all">
+            <div className="relative flex border border-white/[0.1] bg-[#07080f] focus-within:border-white/25 transition-all">
               <input
                 ref={inputRef}
                 type="text"
@@ -648,13 +648,29 @@ export default function Home() {
               )}
               <button
                 onClick={toggleListening}
+                title={
+                  permissionState === 'denied'
+                    ? 'Microphone blocked — allow access in browser settings'
+                    : isListening
+                    ? 'Stop recording'
+                    : 'Click to speak'
+                }
                 className={clsx(
                   "px-4 border-l border-white/[0.07] transition-all",
-                  isListening ? "text-rose-400 bg-rose-500/10" : "text-white/25 hover:text-white/60"
+                  permissionState === 'denied'
+                    ? "text-amber-500/60 hover:text-amber-500 cursor-not-allowed"
+                    : isListening
+                    ? "text-rose-400 bg-rose-500/10"
+                    : "text-white/25 hover:text-white/60"
                 )}
               >
                 {isListening ? <StopCircle className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </button>
+              {permissionState === 'denied' && (
+                <div className="absolute bottom-full right-0 mb-2 px-3 py-1.5 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] tracking-wider font-mono whitespace-nowrap pointer-events-none">
+                  MIC_BLOCKED — allow in browser settings
+                </div>
+              )}
               <button
                 onClick={() => handleSend(inputText)}
                 disabled={!inputText.trim() || isLoading}
