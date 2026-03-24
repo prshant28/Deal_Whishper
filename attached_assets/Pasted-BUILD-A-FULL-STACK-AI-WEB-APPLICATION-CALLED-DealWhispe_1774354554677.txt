@@ -1,0 +1,241 @@
+BUILD A FULL-STACK AI WEB APPLICATION CALLED "DealWhisperer Lite"
+
+GOAL:
+Create a voice-enabled AI buying assistant that helps users find the best deal for any product using real-time web search and gives a negotiation script.
+
+The app should feel modern, fast, and minimal — like ChatGPT + Apple UI.
+
+---
+
+## 🧠 CORE USER FLOW
+
+1. User opens the app
+
+2. Sees a clean UI with a microphone button and input box
+
+3. User says or types:
+   "I want to buy a MacBook"
+
+4. AI asks smart follow-up questions ONE BY ONE:
+
+   * Use case (coding, design, general)
+   * Model (Air or Pro)
+   * RAM
+   * Storage (optional)
+   * New or refurbished
+   * Budget
+
+5. Store all answers in session state
+
+6. Once enough info is collected:
+   → Trigger backend API
+
+7. Backend performs 4 parallel Firecrawl searches:
+
+   * Best price
+   * Comparison (is it good?)
+   * Seller / discount info
+   * Known issues / red flags
+
+8. Backend sends all results to an LLM (Claude or OpenAI)
+
+9. LLM returns structured response:
+
+   * Best deal
+   * 2 alternatives
+   * Score out of 10
+   * Red flags
+   * Negotiation script
+
+10. AI speaks the result (voice) AND shows UI card
+
+11. User can ask follow-up questions
+    → Trigger new targeted search
+
+---
+
+## 🎨 UI / UX REQUIREMENTS
+
+Design a modern, premium UI using:
+
+* Next.js + Tailwind CSS
+* Clean minimal layout (inspired by ChatGPT + Apple)
+* Dark mode by default
+
+### Screens:
+
+1. HOME SCREEN
+
+* Centered title: "What do you want to buy?"
+* Large microphone button
+* Input field
+
+2. CHAT SCREEN
+
+* Chat bubbles (user vs AI)
+* AI messages show typing animation
+* Voice waveform animation when AI speaks
+
+3. RESULT CARD
+   Display:
+
+* 🔥 Best Deal (platform + price)
+* ⭐ Score (out of 10)
+* ⚠️ 2 red flags
+* 💬 Negotiation line
+
+Use glassmorphism cards with rounded corners and soft shadows
+
+---
+
+## ⚙️ TECH STACK
+
+Frontend:
+
+* Next.js (App Router)
+* Tailwind CSS
+* Shadcn UI
+
+Backend:
+
+* Next.js API routes OR Node.js Express
+
+AI / APIs:
+
+* ElevenLabs (voice input/output)
+* Firecrawl API (web search)
+* Claude API (response synthesis)
+
+State:
+
+* Store session in memory (or simple JSON object)
+
+---
+
+## 🔥 BACKEND LOGIC
+
+Create API route: /api/search
+
+Input:
+{
+product,
+specs,
+budget
+}
+
+Step 1: Generate search queries
+
+Step 2: Run 4 Firecrawl searches in parallel
+
+Step 3: Combine results
+
+Step 4: Send to Claude with prompt:
+
+"Analyze these search results and return:
+
+* best deal (platform + price)
+* 2 alternatives
+* score out of 10
+* 2 red flags
+* negotiation line"
+
+Step 5: Return structured JSON
+
+---
+
+## 🧠 AI AGENT BEHAVIOR
+
+Use this system prompt:
+
+"You are DealWhisperer, an AI buying assistant.
+
+Your job:
+
+* Ask smart questions
+* Find best deal
+* Warn about risks
+* Give negotiation script
+
+Rules:
+
+* Ask ONE question at a time
+* Be short and clear
+* Always use numbers
+* Never guess prices
+
+Response format:
+
+'Found 3 deals.
+
+Best: [platform] — [price] — Score [X/10]
+
+Watch out:
+
+* [issue 1]
+* [issue 2]
+
+Say this:
+"[negotiation line]"'
+
+After response say:
+"Want me to check EMI or alternatives?"
+"
+
+---
+
+## 🎤 VOICE
+
+* Integrate ElevenLabs for voice output
+* Auto-play AI response in voice
+* Show waveform animation while speaking
+
+---
+
+## 🔄 FOLLOW-UP SYSTEM
+
+If user asks:
+
+* EMI → search EMI offers
+* refurbished → search refurbished deals
+* comparison → search comparison query
+
+Trigger new Firecrawl search dynamically
+
+---
+
+## 🚀 PERFORMANCE
+
+* Parallel API calls for speed
+* Response time < 5–8 seconds
+* Smooth loading animation: "Searching best deals..."
+
+---
+
+## 🎯 FINAL OUTPUT EXPERIENCE
+
+User should feel:
+
+"I asked one question and got:
+
+* Best deal
+* Warnings
+* Exact line to say in store"
+
+---
+
+## 🚨 IMPORTANT
+
+* Do NOT overcomplicate
+* Focus on MacBook + iPhone category only
+* Make it demo-ready in 60 seconds
+* Clean UI > too many features
+
+---
+
+RETURN:
+
+* Full frontend code
+* Backend API code
+* API integration examples
+* Working UI components
+* Ready-to-run project
