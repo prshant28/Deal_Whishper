@@ -9,6 +9,8 @@ import type { SessionData } from "./sessionData";
 
 export interface ChatResponse {
   message: string;
+  /** Optional numbered choices the user can select from */
+  choices?: string[];
   sessionData?: SessionData;
   readyToSearch: boolean;
 }

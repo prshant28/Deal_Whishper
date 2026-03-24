@@ -43,6 +43,10 @@ export const SendChatMessageBody = zod.object({
 
 export const SendChatMessageResponse = zod.object({
   message: zod.string(),
+  choices: zod
+    .array(zod.string())
+    .optional()
+    .describe("Optional numbered choices the user can select from"),
   sessionData: zod
     .object({
       product: zod.string().nullish(),

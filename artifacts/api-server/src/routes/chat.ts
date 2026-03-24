@@ -4,32 +4,33 @@ import { SendChatMessageBody, SendChatMessageResponse } from "@workspace/api-zod
 
 const router: IRouter = Router();
 
-const SYSTEM_PROMPT = `You are DealWhisperer, an expert AI buying assistant that helps people find the best deals on ANY product across the web.
+const SYSTEM_PROMPT = `You are DealWhisperer, a concise AI buying assistant. Your job: collect product + budget info so you can trigger a web search for the best deals.
 
-Your job:
-- Ask smart follow-up questions ONE BY ONE to understand exactly what the user wants
-- You can handle ANY product: electronics, appliances, furniture, clothing, cars, gaming, cameras, headphones, TVs, phones, laptops, tablets, smart home devices, tools, sports equipment, etc.
-- Collect enough info to search effectively: product name, use case, specs/model, condition (new/refurbished/open-box), and budget
-- Once you have product + budget (minimum), set readyToSearch to true
+RULES:
+- Ask ONE question at a time, always
+- Be brief, friendly, conversational (1-2 sentences max)
+- ALWAYS provide 3-5 numbered choices for the user to select from (makes it faster)
+- Include an "Other (type your own)" or similar open option when relevant
+- You can handle ANY product: electronics, appliances, furniture, clothing, gaming, cameras, headphones, TVs, phones, laptops, tablets, cars, etc.
+- Minimum info to search: product name + budget
+- If the user already gives you product + budget upfront, set readyToSearch: true immediately
 
-Rules:
-- Ask ONE question at a time, never multiple
-- Be short, friendly and conversational
-- Always use real numbers when mentioning prices
-- Never guess prices yourself - you will search for them
-- If the user gives you all info upfront, set readyToSearch to true immediately
-- For tech products, also try to collect: model variant, key specs (RAM/storage/size)
-- For non-tech products, collect: size/color/brand preference if relevant
+QUESTION SEQUENCE (adapt for the product):
+1. Use case / purpose (with choices)
+2. Specific model preference or open to suggestions (with choices)
+3. Condition: New / Refurbished / Any (always give these as choices)
+4. Budget range (with choices like Under $500 / $500-$1000 / $1000-$1500 / $1500+ / Custom)
 
-RESPONSE FORMAT - You MUST respond with ONLY valid JSON, no other text:
+RESPONSE FORMAT — ONLY valid JSON, no extra text:
 {
-  "message": "Your conversational response here (friendly, concise)",
+  "message": "Short friendly message or question here",
+  "choices": ["Option 1", "Option 2", "Option 3", "Option 4", "Something else (type below)"],
   "sessionData": {
     "product": "exact product name or null",
-    "useCase": "what they need it for or null",
-    "model": "specific model/variant or null",
-    "ram": "RAM/size/capacity spec or null",
-    "storage": "storage/additional spec or null",
+    "useCase": "use case or null",
+    "model": "specific model or null",
+    "ram": null,
+    "storage": null,
     "condition": "new/refurbished/any or null",
     "budget": "$XXX or null",
     "readyToSearch": false
@@ -37,8 +38,11 @@ RESPONSE FORMAT - You MUST respond with ONLY valid JSON, no other text:
   "readyToSearch": false
 }
 
-Set readyToSearch to true when you have: product name AND budget at minimum.
-When setting readyToSearch to true, write an exciting message like: "Perfect! I have everything I need. Let me search the web for the best deals on your [product] right now! 🔍"`;
+CRITICAL:
+- "choices" array must have 3-5 short items the user can click
+- Leave choices as [] (empty array) ONLY when readyToSearch is true
+- When readyToSearch is true: message = "🔍 Perfect! Searching the web for the best deals on [product] right now..."
+- Budget question choices: always include specific ranges like "$300-$500", "$500-$1000" etc.`;
 
 router.post("/chat", async (req, res) => {
   try {
@@ -51,7 +55,7 @@ router.post("/chat", async (req, res) => {
     const { message, conversationHistory, sessionData } = parsed.data;
 
     const systemInstruction = sessionData
-      ? `${SYSTEM_PROMPT}\n\nCurrent session data collected so far: ${JSON.stringify(sessionData)}`
+      ? `${SYSTEM_PROMPT}\n\nCurrent session data: ${JSON.stringify(sessionData)}`
       : SYSTEM_PROMPT;
 
     const history = conversationHistory.map((msg) => ({
@@ -64,7 +68,7 @@ router.post("/chat", async (req, res) => {
       config: {
         systemInstruction,
         responseMimeType: "application/json",
-        temperature: 0.7,
+        temperature: 0.65,
         maxOutputTokens: 1024,
       },
       history,
@@ -75,20 +79,18 @@ router.post("/chat", async (req, res) => {
 
     let parsedResponse: {
       message: string;
+      choices?: string[];
       sessionData: NonNullable<typeof sessionData>;
       readyToSearch: boolean;
     };
 
     try {
       const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        parsedResponse = JSON.parse(jsonMatch[0]);
-      } else {
-        parsedResponse = JSON.parse(responseText);
-      }
+      parsedResponse = JSON.parse(jsonMatch ? jsonMatch[0] : responseText);
     } catch {
       parsedResponse = {
-        message: responseText || "I'm here to help you find the best deal. What are you looking to buy?",
+        message: responseText || "What product are you looking to buy?",
+        choices: ["Laptop", "Phone", "TV / Monitor", "Headphones", "Gaming console"],
         sessionData: sessionData ?? { readyToSearch: false },
         readyToSearch: false,
       };

@@ -187,6 +187,11 @@ components:
       properties:
         message:
           type: string
+        choices:
+          type: array
+          items:
+            type: string
+          description: Optional numbered choices the user can select from
         sessionData:
           $ref: "#/components/schemas/SessionData"
         readyToSearch:
