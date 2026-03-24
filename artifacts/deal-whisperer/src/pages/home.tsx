@@ -3,9 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { clsx } from "clsx";
 import {
   Mic, StopCircle, ShoppingBag, ArrowRight, RotateCcw, X,
-  RefreshCcw, Bot, Check, ChevronRight, Globe, Zap, Shield,
+  RefreshCcw, Bot, Check, ChevronRight,
   TrendingDown, Copy, Search, BarChart3, Bookmark, DollarSign,
-  Menu, User
+  User
 } from "lucide-react";
 import {
   useSendChatMessage, useSearchDeals, useSynthesizeVoice,
@@ -222,7 +222,7 @@ function AiBubble({ content }: { content: string }) {
       initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
       className="flex items-start gap-3 mb-5"
     >
-      <div className="w-8 h-8 bg-primary/15 border border-primary/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+      <div className="w-8 h-8 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center flex-shrink-0 mt-0.5">
         <Bot className="w-4 h-4 text-primary/70" />
       </div>
       <div className="flex-1 min-w-0">
@@ -244,7 +244,7 @@ function UserBubble({ content }: { content: string }) {
       initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
       className="flex items-start gap-3 mb-5 flex-row-reverse"
     >
-      <div className="w-8 h-8 bg-white/8 border border-white/12 flex items-center justify-center flex-shrink-0 mt-0.5">
+      <div className="w-8 h-8 rounded-full bg-white/8 border border-white/12 flex items-center justify-center flex-shrink-0 mt-0.5">
         <User className="w-4 h-4 text-white/40" />
       </div>
       <div className="flex-1 min-w-0 flex flex-col items-end">
@@ -277,9 +277,9 @@ function ChoicePanel({ choices, onSelect, disabled }: {
           transition={{ delay: 0.06 * i, duration: 0.2 }}
           onClick={() => !disabled && onSelect(c)}
           disabled={disabled}
-          className="flex items-center gap-3 w-full px-4 py-3 border border-white/[0.1] bg-white/[0.025] hover:border-primary/35 hover:bg-primary/[0.06] text-[12px] sm:text-[13px] text-white/60 hover:text-white/90 transition-all disabled:opacity-30 disabled:cursor-not-allowed text-left group"
+          className="flex items-center gap-3 w-full px-4 py-3 rounded-xl border border-white/[0.1] bg-white/[0.025] hover:border-primary/35 hover:bg-primary/[0.06] text-[12px] sm:text-[13px] text-white/60 hover:text-white/90 transition-all disabled:opacity-30 disabled:cursor-not-allowed text-left group"
         >
-          <span className="w-5 h-5 border border-white/12 group-hover:border-primary/50 flex items-center justify-center text-[10px] font-bold text-white/30 group-hover:text-primary/80 flex-shrink-0 transition-all font-mono">
+          <span className="w-5 h-5 rounded-md border border-white/12 group-hover:border-primary/50 flex items-center justify-center text-[10px] font-bold text-white/30 group-hover:text-primary/80 flex-shrink-0 transition-all font-mono">
             {i + 1}
           </span>
           <span className="font-medium leading-snug">{c}</span>
@@ -381,7 +381,6 @@ export default function Home() {
   const [inputText, setInputText] = useState("");
   const [showFollowUps, setShowFollowUps] = useState(false);
   const [currentProduct, setCurrentProduct] = useState<string>("");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("search");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -402,7 +401,6 @@ export default function Home() {
 
   const handleSidebarClick = useCallback((section: string) => {
     setActiveSection(section);
-    setMobileMenuOpen(false);
     if (section === "search") {
       handleReset();
       setTimeout(() => inputRef.current?.focus(), 120);
@@ -443,13 +441,13 @@ export default function Home() {
     setInputText("");
     setTranscript("");
 
-    // Include currency info in message context
+    // Always include currency so agent uses the right symbol in budget choices
     const currencyHint = detected ? ` [User currency: ${currency.code} ${currency.symbol}, Country: ${currency.country}]` : "";
 
     try {
       const chatRes = await chatMutation.mutateAsync({
         data: {
-          message: trimmed + (messages.length === 0 ? currencyHint : ""),
+          message: trimmed + currencyHint,
           conversationHistory: messages,
           sessionData,
         },
@@ -521,7 +519,7 @@ export default function Home() {
 
           {/* Left: Logo */}
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-8 h-8 bg-primary flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
               <ShoppingBag className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0">
@@ -529,24 +527,6 @@ export default function Home() {
               <div className="hidden sm:block font-mono text-[8px] text-white/25 tracking-widest uppercase mt-0.5">AI_PRICE_INTELLIGENCE</div>
             </div>
           </div>
-
-          {/* Center: Nav (desktop only) */}
-          <nav className="hidden lg:flex items-center gap-1">
-            {SIDEBAR_ITEMS.map(item => (
-              <button
-                key={item.label}
-                onClick={() => handleSidebarClick(item.section)}
-                className={clsx(
-                  "px-3 py-1.5 font-mono text-[9px] tracking-widest uppercase transition-all border",
-                  activeSection === item.section
-                    ? "border-primary/30 bg-primary/[0.08] text-primary/80"
-                    : "border-transparent text-white/25 hover:text-white/60 hover:border-white/10"
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
 
           {/* Right: Live badge + currency + actions */}
           <div className="flex items-center gap-2 sm:gap-3">
@@ -580,71 +560,8 @@ export default function Home() {
               GET STARTED
             </button>
 
-            {/* Mobile menu toggle */}
-            <button
-              onClick={() => setMobileMenuOpen(v => !v)}
-              className="lg:hidden btn-sharp-ghost p-2.5"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
           </div>
         </div>
-
-        {/* Stats sub-bar (desktop) */}
-        <div className="hidden md:flex items-center gap-0 border-t border-white/[0.04] px-6 py-1.5">
-          {[
-            { label: "50+ RETAILERS", icon: Globe },
-            { label: "4× PARALLEL SEARCH", icon: Zap },
-            { label: "GEMINI AI ANALYSIS", icon: Shield },
-            { label: "REAL-TIME PRICING", icon: TrendingDown },
-          ].map(({ label, icon: Icon }, i) => (
-            <div key={label} className={clsx("flex items-center gap-1.5 pr-5", i > 0 && "pl-5 border-l border-white/[0.05]")}>
-              <Icon className="w-2.5 h-2.5 text-white/20" />
-              <span className="font-mono text-[8px] tracking-widest text-white/20 uppercase">{label}</span>
-            </div>
-          ))}
-          {detected && (
-            <div className="ml-auto flex items-center gap-1.5">
-              <span className="font-mono text-[8px] tracking-widest text-white/15">PRICES_IN:</span>
-              <span className="font-mono text-[8px] tracking-widest text-primary/40">{currency.flag} {currency.code} ({currency.symbol})</span>
-            </div>
-          )}
-        </div>
-
-        {/* Mobile dropdown menu */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="lg:hidden border-t border-white/[0.06] bg-[#07080f] overflow-hidden"
-            >
-              <div className="px-4 py-2 grid grid-cols-5 gap-1">
-                {SIDEBAR_ITEMS.map(item => (
-                  <button
-                    key={item.label}
-                    onClick={() => handleSidebarClick(item.section)}
-                    className={clsx(
-                      "flex flex-col items-center gap-1 py-2 font-mono text-[8px] tracking-wider uppercase transition-all border",
-                      activeSection === item.section
-                        ? "border-primary/30 bg-primary/[0.08] text-primary/80"
-                        : "border-transparent text-white/30 hover:text-white/60"
-                    )}
-                  >
-                    <item.icon className="w-3.5 h-3.5" />
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-              {detected && (
-                <div className="px-4 py-2 border-t border-white/[0.04] flex items-center justify-between">
-                  <span className="font-mono text-[8px] text-white/20">DETECTED_CURRENCY</span>
-                  <span className="font-mono text-[10px] text-primary/60">{currency.flag} {currency.code} — {currency.country}</span>
-                </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
       </header>
 
       {/* ── Body ── */}
@@ -734,7 +651,7 @@ export default function Home() {
                           initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                           transition={{ delay: 0.05 + i * 0.04 }}
                           onClick={() => handleSend(cat.query)}
-                          className="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 border border-white/[0.1] bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.07] transition-all group text-left"
+                          className="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-white/[0.1] bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.07] transition-all group text-left"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="text-base leading-none flex-shrink-0">{cat.emoji}</span>
@@ -854,7 +771,7 @@ export default function Home() {
         <div className="bg-gradient-to-t from-[#07080f]/99 via-[#07080f]/95 to-transparent pt-8 sm:pt-10 pb-4 sm:pb-5 px-4 sm:px-8 md:pl-14">
           <div className="max-w-2xl">
             {/* Input wrapper */}
-            <div className="relative flex border border-white/[0.1] bg-[#07080f] focus-within:border-white/20 transition-all">
+            <div className="relative flex rounded-2xl border border-white/[0.1] bg-[#0a0b14] focus-within:border-white/25 transition-all overflow-hidden">
               <input
                 ref={inputRef}
                 type="text"
